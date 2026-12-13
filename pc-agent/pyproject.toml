@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "statusagent"
-version = "0.2.1"
+version = "0.3.0"
 description = "PC-Agent für das Arduino Status Display: Systemstatus und aktives Spiel als JSON im LAN"
 requires-python = ">=3.10"
-dependencies = ["psutil>=5.9"]
+dependencies = ["psutil>=5.9", "pillow>=10", "icoextract>=0.1.4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

@@ -42,11 +42,23 @@ def parse_lanyard(payload: dict) -> dict[str, Any] | None:
             "details": game.get("details"),
             "state": game.get("state"),
             "since": int(start / 1000) if start else None,
+            "image": asset_url(game.get("application_id"), (game.get("assets") or {}).get("large_image")),
         }
     if data.get("listening_to_spotify") and data.get("spotify"):
         sp = data["spotify"]
         out["spotify"] = {"song": sp.get("song"), "artist": sp.get("artist"), "album": sp.get("album")}
     return out
+
+
+def asset_url(application_id: str | None, image: str | None) -> str | None:
+    """URL des großen Rich-Presence-Bilds (meist das Spiel-Logo)."""
+    if not image:
+        return None
+    if image.startswith("mp:"):
+        return "https://media.discordapp.net/" + image[3:]
+    if application_id:
+        return f"https://cdn.discordapp.com/app-assets/{application_id}/{image}.png"
+    return None
 
 
 class Lanyard:

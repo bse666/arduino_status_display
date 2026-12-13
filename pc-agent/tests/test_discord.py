@@ -1,4 +1,4 @@
-from statusagent.discord import Lanyard, merge_into_activity, parse_lanyard
+from statusagent.discord import Lanyard, asset_url, merge_into_activity, parse_lanyard
 
 PAYLOAD = {
     "success": True,
@@ -9,7 +9,8 @@ PAYLOAD = {
         "activities": [
             {"type": 4, "name": "Custom Status", "state": "Feierabend"},
             {"type": 0, "name": "Counter-Strike 2", "details": "Competitive",
-             "state": "Mirage 8:5", "timestamps": {"start": 1765594800123}},
+             "state": "Mirage 8:5", "timestamps": {"start": 1765594800123},
+             "application_id": "42", "assets": {"large_image": "logo"}},
         ],
     },
 }
@@ -19,7 +20,8 @@ def test_parse_lanyard():
     d = parse_lanyard(PAYLOAD)
     assert d == {
         "status": "online",
-        "game": {"name": "Counter-Strike 2", "details": "Competitive", "state": "Mirage 8:5", "since": 1765594800},
+        "game": {"name": "Counter-Strike 2", "details": "Competitive", "state": "Mirage 8:5", "since": 1765594800,
+                 "image": "https://cdn.discordapp.com/app-assets/42/logo.png"},
         "custom_status": "Feierabend",
         "spotify": {"song": "Song", "artist": "Artist", "album": "Album"},
     }
@@ -78,3 +80,9 @@ def test_lanyard_caches_and_survives_errors():
 
 def test_lanyard_disabled_without_id():
     assert Lanyard("", fetch=lambda: PAYLOAD).get() is None
+
+
+def test_asset_url():
+    assert asset_url("1", None) is None
+    assert asset_url(None, "abc") is None
+    assert asset_url("1", "mp:external/xyz/https/a.png") == "https://media.discordapp.net/external/xyz/https/a.png"
