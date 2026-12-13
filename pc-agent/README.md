@@ -37,7 +37,10 @@ Woher die Werte kommen:
 
 - **Aktives Spiel:** Steam trägt das laufende Spiel in die Registry ein (`RunningAppID`),
   das funktioniert für alle Steam-Spiele ohne Einrichtung. Spiele außerhalb von Steam
-  trägst du unter `games` in der `config.json` ein (Prozessname → Anzeigename).
+  trägst du unter `games` in der `config.json` ein (Prozessname → Anzeigename). Die
+  `config.example.json` bringt schon gut 40 bekannte Spiele mit (Hunt: Showdown, Valorant,
+  League of Legends, Fortnite, Battle.net-Spiele usw.). Fehlt eins, steht der Prozessname im
+  Task-Manager unter „Details“.
 - **Discord-Status und Rich Presence (optional):** über [Lanyard](https://github.com/Phineas/lanyard).
   Damit kommen Details aus dem Spiel dazu (`details`, `state`, z. B. Modus, Karte, Spielstand),
   sofern das Spiel sie an Discord meldet, außerdem dein Discord-Status, dein eigener Status-Text

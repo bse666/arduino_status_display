@@ -71,3 +71,10 @@ def test_load_config(tmp_path):
     cfg = load_config(p)
     assert cfg.port == 9000 and cfg.games == {"game.exe": "Game"}
     assert load_config(tmp_path / "missing.json").port == 8765
+
+
+def test_example_config_loads():
+    from pathlib import Path
+    cfg = load_config(Path(__file__).parent.parent / "config.example.json")
+    assert cfg.games["huntgame.exe"] == "Hunt: Showdown 1896"
+    assert all(k == k.lower() and k.endswith(".exe") for k in cfg.games)
