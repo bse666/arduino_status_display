@@ -4,6 +4,7 @@
   "token": "",
   "interval_s": 2,
   "share_window_title": false,
+  "discord_user_id": "",
   "lhm_url": "http://127.0.0.1:8085/data.json",
   "games": {
     "eldenring.exe": "Elden Ring",

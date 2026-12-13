@@ -15,10 +15,19 @@ Das Display fragt es über das Modul „PC-Status“ ab.
   "disks": [{"mount": "C:\\", "load": 71.0, "free_gb": 280.4}],
   "gpu": {"name": "NVIDIA GeForce RTX 4070", "load": 37.0, "temp": 54.0, "mem_used_mb": 2048, "mem_total_mb": 12282},
   "net": {"down_kbps": 830.2, "up_kbps": 95.1},
-  "activity": {"game": "Counter-Strike 2", "game_source": "steam", "steam_appid": 730, "app": "cs2.exe", "title": null},
+  "activity": {
+    "game": "Counter-Strike 2", "game_source": "steam", "steam_appid": 730,
+    "details": "Competitive", "state": "Mirage 8:5",
+    "app": "cs2.exe", "title": null,
+    "discord": {
+      "status": "online", "custom_status": "Feierabend",
+      "game": {"name": "Counter-Strike 2", "details": "Competitive", "state": "Mirage 8:5", "since": 1765594800},
+      "spotify": null
+    }
+  },
   "host": "DESKTOP-PC",
   "ts": 1765594800,
-  "agent": "0.1.0"
+  "agent": "0.2.0"
 }
 ```
 
@@ -29,6 +38,11 @@ Woher die Werte kommen:
 - **Aktives Spiel:** Steam trägt das laufende Spiel in die Registry ein (`RunningAppID`),
   das funktioniert für alle Steam-Spiele ohne Einrichtung. Spiele außerhalb von Steam
   trägst du unter `games` in der `config.json` ein (Prozessname → Anzeigename).
+- **Discord-Status und Rich Presence (optional):** über [Lanyard](https://github.com/Phineas/lanyard).
+  Damit kommen Details aus dem Spiel dazu (`details`, `state`, z. B. Modus, Karte, Spielstand),
+  sofern das Spiel sie an Discord meldet, außerdem dein Discord-Status, dein eigener Status-Text
+  und Spotify. Erkennt der PC selbst kein Spiel, wird das Spiel aus Discord übernommen
+  (`game_source: "discord"`). Einrichtung siehe unten.
 - **CPU, RAM, Datenträger, Netzwerk:** über `psutil`.
 - **GPU:** über `nvidia-smi`, wenn eine NVIDIA-Karte verbaut ist.
 - **Temperaturen:** Windows liefert CPU-Temperaturen nicht von sich aus. Dafür
@@ -39,6 +53,16 @@ Woher die Werte kommen:
   Mit `"share_window_title": true` einschalten.
 
 ## Einrichtung
+
+### Variante A: fertige .exe (empfohlen)
+
+Unter [Releases](https://github.com/bse666/arduino_status_display/releases) die neueste
+`statusagent.exe` (mit Konsolenfenster) oder `statusagent-hidden.exe` (ohne Fenster, für den
+Autostart) und die `config.example.json` herunterladen. Beides in einen Ordner legen,
+`config.example.json` in `config.json` umbenennen, anpassen und die .exe starten.
+Für den Autostart eine Verknüpfung auf `statusagent-hidden.exe` in `shell:startup` legen.
+
+### Variante B: mit Python
 
 1. Python 3.10 oder neuer installieren (bei der Installation „Add to PATH“ anhaken).
 2. Im Ordner `pc-agent`:
@@ -65,6 +89,17 @@ pythonw -m statusagent --config C:\Pfad\zu\pc-agent\config.json
 
 `pythonw` startet ohne Konsolenfenster.
 
+### Discord-Status über Lanyard
+
+1. Mit deinem Discord-Account dem Lanyard-Server beitreten: https://discord.gg/lanyard
+   (solange du dort Mitglied bist, stellt Lanyard deinen Status öffentlich als API bereit).
+2. In Discord unter *Einstellungen → Erweitert* den Entwicklermodus einschalten, dann
+   Rechtsklick auf deinen Namen → *User-ID kopieren*.
+3. Die ID in der `config.json` bei `discord_user_id` eintragen (als Text in Anführungszeichen).
+
+Lanyard wird höchstens alle 10 Sekunden abgefragt. Ist es nicht erreichbar, läuft der Agent
+mit der lokalen Erkennung weiter.
+
 ## Konfiguration
 
 | Schlüssel | Standard | Bedeutung |
@@ -76,6 +111,7 @@ pythonw -m statusagent --config C:\Pfad\zu\pc-agent\config.json
 | `share_window_title` | `false` | Titel des Vordergrundfensters mitsenden |
 | `lhm_url` | `http://127.0.0.1:8085/data.json` | LibreHardwareMonitor-Webserver, leer = aus |
 | `games` | `{}` | Prozessname → Spielname für Spiele ohne Steam |
+| `discord_user_id` | leer | Discord-User-ID für Lanyard, leer = aus |
 
 ## Entwicklung
 
@@ -86,3 +122,8 @@ pytest
 
 Die Tests laufen auch unter Linux. Die Windows-Teile (Vordergrundfenster, Registry)
 liefern dort einfach leere Werte.
+
+## Releases
+
+Ein neues Release entsteht automatisch, wenn auf `main` eine neue Versionsnummer in
+`statusagent/__init__.py` steht (Workflow `.github/workflows/pc-agent-release.yml`).

@@ -8,13 +8,13 @@ import threading
 import time
 from typing import Any, Callable
 
-from . import __version__, activity, hardware
+from . import __version__, activity, discord, hardware
 from .config import Config
 
 log = logging.getLogger(__name__)
 
 
-def build_status(cfg: Config, net: hardware.NetRate) -> dict[str, Any]:
+def build_status(cfg: Config, net: hardware.NetRate, lanyard: discord.Lanyard) -> dict[str, Any]:
     status = hardware.system_stats()
     temps = hardware.lhm_temps(cfg.lhm_url)
     status["cpu"]["temp"] = temps["cpu"]
@@ -25,7 +25,8 @@ def build_status(cfg: Config, net: hardware.NetRate) -> dict[str, Any]:
         gpu = {"name": None, "load": None, "temp": temps["gpu"], "mem_used_mb": None, "mem_total_mb": None}
     status["gpu"] = gpu
     status["net"] = net.sample()
-    status["activity"] = activity.activity(cfg.games, cfg.share_window_title)
+    status["activity"] = discord.merge_into_activity(
+        activity.activity(cfg.games, cfg.share_window_title), lanyard.get())
     status["host"] = socket.gethostname()
     status["ts"] = int(time.time())
     status["agent"] = __version__
@@ -36,7 +37,8 @@ class Collector:
     def __init__(self, cfg: Config, build: Callable[[], dict[str, Any]] | None = None) -> None:
         self.cfg = cfg
         self._net = hardware.NetRate()
-        self._build = build or (lambda: build_status(cfg, self._net))
+        self._lanyard = discord.Lanyard(cfg.discord_user_id)
+        self._build = build or (lambda: build_status(cfg, self._net, self._lanyard))
         self._lock = threading.Lock()
         self._status: dict[str, Any] = {}
         self._stop = threading.Event()

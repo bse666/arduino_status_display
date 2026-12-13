@@ -22,6 +22,8 @@ class Config:
     lhm_url: str = "http://127.0.0.1:8085/data.json"
     # Prozessname (klein geschrieben) -> Anzeigename, für Spiele ohne Steam.
     games: dict[str, str] = field(default_factory=dict)
+    # Discord-User-ID für Lanyard (Spiel, Rich Presence, Spotify); leer = aus.
+    discord_user_id: str = ""
 
 
 def load_config(path: str | Path | None) -> Config:
@@ -34,4 +36,5 @@ def load_config(path: str | Path | None) -> Config:
     known = {k: v for k, v in raw.items() if k in Config.__dataclass_fields__}
     cfg = Config(**known)
     cfg.games = {k.lower(): v for k, v in (cfg.games or {}).items()}
+    cfg.discord_user_id = str(cfg.discord_user_id or "").strip()
     return cfg
