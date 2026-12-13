@@ -1,0 +1,68 @@
+name: PC-Agent Release
+
+# Baut die Windows-.exe und legt ein Release an, sobald auf main eine neue
+# Versionsnummer in pc-agent/statusagent/__init__.py steht. Gibt es das
+# Release zu dieser Version schon, passiert nichts.
+
+on:
+  push:
+    branches: [main]
+    paths: ["pc-agent/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: pc-agent
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version lesen
+        id: ver
+        run: |
+          VERSION=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('statusagent/__init__.py').read()).group(1))")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=pc-agent-v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Gibt es das Release schon?
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.ver.outputs.tag }}" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.exists.outputs.skip == 'false'
+        with:
+          python-version: "3.12"
+
+      - name: Tests und Build
+        if: steps.exists.outputs.skip == 'false'
+        run: |
+          pip install -e ".[dev]" pyinstaller
+          pytest -q
+          printf 'from statusagent.__main__ import main\nmain()\n' > run_agent.py
+          pyinstaller --onefile --name statusagent --collect-submodules statusagent run_agent.py
+          pyinstaller --onefile --noconsole --name statusagent-hidden --collect-submodules statusagent run_agent.py
+          cp config.example.json dist/
+
+      - name: Release anlegen
+        if: steps.exists.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.ver.outputs.tag }}" \
+            dist/statusagent.exe dist/statusagent-hidden.exe dist/config.example.json \
+            --target "$GITHUB_SHA" \
+            --title "PC-Agent v${{ steps.ver.outputs.version }}" \
+            --generate-notes
