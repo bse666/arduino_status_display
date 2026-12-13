@@ -8,7 +8,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from . import __version__, activity, discord, hardware
+from . import __version__, activity, discord, hardware, icons
 from .config import Config
 
 log = logging.getLogger(__name__)
@@ -25,8 +25,10 @@ def build_status(cfg: Config, net: hardware.NetRate, lanyard: discord.Lanyard) -
         gpu = {"name": None, "load": None, "temp": temps["gpu"], "mem_used_mb": None, "mem_total_mb": None}
     status["gpu"] = gpu
     status["net"] = net.sample()
-    status["activity"] = discord.merge_into_activity(
+    act = discord.merge_into_activity(
         activity.activity(cfg.games, cfg.share_window_title), lanyard.get())
+    act["icon"] = icons.icon_key(act) if cfg.icons else None
+    status["activity"] = act
     status["host"] = socket.gethostname()
     status["ts"] = int(time.time())
     status["agent"] = __version__
@@ -54,8 +56,15 @@ class Collector:
 
     @property
     def status(self) -> dict[str, Any]:
+        """Öffentlicher Status ohne interne Schlüssel (führender Unterstrich)."""
         with self._lock:
-            return dict(self._status)
+            return _public(self._status)
+
+    @property
+    def activity(self) -> dict[str, Any]:
+        """Aktivität inklusive interner Schlüssel, z. B. für Icons."""
+        with self._lock:
+            return dict(self._status.get("activity") or {})
 
     def start(self) -> None:
         self.refresh()
@@ -67,3 +76,11 @@ class Collector:
     def _loop(self) -> None:
         while not self._stop.wait(self.cfg.interval_s):
             self.refresh()
+
+
+def _public(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _public(v) for k, v in value.items() if not str(k).startswith("_")}
+    if isinstance(value, list):
+        return [_public(v) for v in value]
+    return value

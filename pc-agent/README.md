@@ -16,7 +16,7 @@ Das Display fragt es über das Modul „PC-Status“ ab.
   "gpu": {"name": "NVIDIA GeForce RTX 4070", "load": 37.0, "temp": 54.0, "mem_used_mb": 2048, "mem_total_mb": 12282},
   "net": {"down_kbps": 830.2, "up_kbps": 95.1},
   "activity": {
-    "game": "Counter-Strike 2", "game_source": "steam", "steam_appid": 730,
+    "game": "Counter-Strike 2", "game_source": "steam", "game_exe": "cs2.exe", "steam_appid": 730, "icon": "3f9a1c2b7d",
     "details": "Competitive", "state": "Mirage 8:5",
     "app": "cs2.exe", "title": null,
     "discord": {
@@ -27,9 +27,33 @@ Das Display fragt es über das Modul „PC-Status“ ab.
   },
   "host": "DESKTOP-PC",
   "ts": 1765594800,
-  "agent": "0.2.0"
+  "agent": "0.3.0"
 }
 ```
+
+`activity.icon` ist eine kurze ID des Icons zum laufenden Spiel (oder `null`). Sie ändert
+sich, sobald ein anderes Spiel läuft, das Display muss das Icon also nur dann neu laden.
+
+`GET /icon?size=64&format=rgb565` liefert das Icon des laufenden Spiels, quadratisch auf
+`size` Pixel (8 bis 256) skaliert:
+
+| `format` | Inhalt | passt zu |
+| --- | --- | --- |
+| `png` (Standard) | PNG | Browser, Displays mit PNG-Decoder |
+| `rgb565` | Rohdaten, 2 Byte pro Pixel, Little Endian | TFT_eSPI `pushImage`, LVGL |
+| `rgb565be` | wie oben, Big Endian | Displays, die Big Endian erwarten |
+| `mono` | 1 Bit pro Pixel, zeilenweise, MSB zuerst | OLEDs (SSD1306 `drawBitmap`) |
+
+Die Antwort-Header `X-Icon-Id`, `X-Icon-Width` und `X-Icon-Height` beschreiben das Bild.
+Ohne laufendes Spiel oder ohne gefundenes Icon kommt `404`.
+
+Woher die Icons kommen: Spiele-Icons sind urheberrechtlich geschützt und liegen deshalb nicht
+im Repo. Der Agent holt sie zur Laufzeit, in dieser Reihenfolge:
+
+1. eigener Ordner (`icons_dir`): `<prozess>.png` (z. B. `huntgame.png`) oder `<steam-appid>.png`
+2. das Icon aus der .exe des laufenden Spiels
+3. das Steam-Headerbild zur App-ID (mittig quadratisch zugeschnitten)
+4. das Rich-Presence-Bild aus Discord (wenn Lanyard aktiv ist)
 
 `GET /health` antwortet mit `{"ok": true}` und braucht nie einen Token.
 
@@ -115,6 +139,8 @@ mit der lokalen Erkennung weiter.
 | `lhm_url` | `http://127.0.0.1:8085/data.json` | LibreHardwareMonitor-Webserver, leer = aus |
 | `games` | `{}` | Prozessname → Spielname für Spiele ohne Steam |
 | `discord_user_id` | leer | Discord-User-ID für Lanyard, leer = aus |
+| `icons` | `true` | Spiel-Icons über `/icon` ausliefern |
+| `icons_dir` | leer | Ordner mit eigenen Icons (`<prozess>.png` oder `<steam-appid>.png`) |
 
 ## Entwicklung
 

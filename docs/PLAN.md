@@ -12,7 +12,7 @@ erscheint weder als Seite noch in der Gesamtübersicht und wird nicht abgefragt.
 2. **Modul Steam:** Spielerzahlen für eine Liste von App-IDs
    (`ISteamUserStats/GetNumberOfCurrentPlayers`, kein Key nötig) und der eigene Status
    (`ISteamUser/GetPlayerSummaries`, Feld `gameextrainfo`, API-Key und SteamID nötig).
-3. **Modul PC-Status:** liest den PC-Agenten (`pc-agent/`) im LAN: aktives Spiel,
+3. **Modul PC-Status:** liest den PC-Agenten (`pc-agent/`) im LAN: aktives Spiel mit Icon (je nach Displaygröße),
    CPU, GPU, RAM, Temperaturen, Netzwerk.
 4. **Modul Now Playing:** aktueller Song aus HomeRadio (`GET /api/guest/state`) und
    laufende Kanäle mit Zuschauern aus hometv (`GET /api/channels`).

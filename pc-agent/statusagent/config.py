@@ -24,6 +24,10 @@ class Config:
     games: dict[str, str] = field(default_factory=dict)
     # Discord-User-ID für Lanyard (Spiel, Rich Presence, Spotify); leer = aus.
     discord_user_id: str = ""
+    # Spiel-Icons über GET /icon ausliefern (braucht Pillow).
+    icons: bool = True
+    # Ordner mit eigenen Icons: <prozess>.png oder <steam-appid>.png; leer = keiner.
+    icons_dir: str = ""
 
 
 def load_config(path: str | Path | None) -> Config:

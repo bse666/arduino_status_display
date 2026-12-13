@@ -20,6 +20,7 @@ import psutil
 class Foreground:
     exe: str | None = None
     title: str | None = None
+    exe_path: str | None = None
 
 
 def foreground_window() -> Foreground:
@@ -37,11 +38,14 @@ def foreground_window() -> Foreground:
     user32.GetWindowTextW(hwnd, buf, length + 1)
     pid = wintypes.DWORD()
     user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    exe = exe_path = None
     try:
-        exe = psutil.Process(pid.value).name()
-    except (psutil.Error, ValueError):
-        exe = None
-    return Foreground(exe=exe, title=buf.value or None)
+        proc = psutil.Process(pid.value)
+        exe = proc.name()
+        exe_path = proc.exe()
+    except (psutil.Error, ValueError, OSError):
+        pass
+    return Foreground(exe=exe, title=buf.value or None, exe_path=exe_path)
 
 
 def steam_running_app() -> tuple[int | None, str | None]:
@@ -74,6 +78,17 @@ def running_exes() -> set[str]:
     return names
 
 
+def process_path(exe_name: str) -> str | None:
+    for p in psutil.process_iter(["name", "exe"]):
+        if (p.info.get("name") or "").lower() == exe_name:
+            return p.info.get("exe")
+    return None
+
+
+def _is_steam_game_path(path: str | None) -> bool:
+    return bool(path) and "steamapps" in path.lower().replace("/", "\\").split("\\")
+
+
 def resolve_activity(
     fg: Foreground,
     steam: tuple[int | None, str | None],
@@ -81,28 +96,33 @@ def resolve_activity(
     running: set[str],
     share_title: bool,
 ) -> dict[str, Any]:
-    """Reine Logik ohne Systemzugriff, damit sie testbar ist."""
+    """Reine Logik ohne Systemzugriff, damit sie testbar ist.
+
+    Schlüssel mit führendem Unterstrich sind intern und werden nicht ausgeliefert.
+    """
     appid, steam_name = steam
-    game = None
-    source = None
+    game = source = game_exe = exe_path = None
+    fg_exe = (fg.exe or "").lower()
     if appid:
         game, source = steam_name or f"Steam App {appid}", "steam"
+        if _is_steam_game_path(fg.exe_path):
+            game_exe, exe_path = fg_exe, fg.exe_path
+    elif fg_exe in games:
+        game, source, game_exe, exe_path = games[fg_exe], "foreground", fg_exe, fg.exe_path
     else:
-        exe = (fg.exe or "").lower()
-        if exe in games:
-            game, source = games[exe], "foreground"
-        else:
-            # Spiel läuft, ist aber gerade nicht im Vordergrund (z. B. Alt-Tab).
-            for proc, name in games.items():
-                if proc in running:
-                    game, source = name, "process"
-                    break
+        # Spiel läuft, ist aber gerade nicht im Vordergrund (z. B. Alt-Tab).
+        for proc, name in games.items():
+            if proc in running:
+                game, source, game_exe = name, "process", proc
+                break
     return {
         "game": game,
         "game_source": source,
+        "game_exe": game_exe,
         "steam_appid": appid,
         "app": fg.exe,
         "title": fg.title if share_title else None,
+        "_exe_path": exe_path,
     }
 
 
@@ -110,4 +130,7 @@ def activity(games: dict[str, str], share_title: bool) -> dict[str, Any]:
     fg = foreground_window()
     steam = steam_running_app()
     running = running_exes() if games and not steam[0] else set()
-    return resolve_activity(fg, steam, games, running, share_title)
+    act = resolve_activity(fg, steam, games, running, share_title)
+    if act["game_source"] == "process" and act["game_exe"]:
+        act["_exe_path"] = process_path(act["game_exe"])
+    return act
